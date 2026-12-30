@@ -1,0 +1,9 @@
+{
+  "name": "akashavani-ai-portfolio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test workflow.test.mjs",
+    "build": "node build.mjs"
+  }
+}

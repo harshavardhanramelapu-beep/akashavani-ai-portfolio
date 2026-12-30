@@ -1,0 +1,43 @@
+// The outcome mapping below is adapted from the original product's simulation.
+export function leadStatusFor(outcome) {
+  switch (outcome) {
+    case "Interested": return "Interested";
+    case "Appointment Booked": return "Qualified";
+    case "Not Interested": return "Not Interested";
+    case "Callback Requested": return "Callback";
+    default: return "Contacted";
+  }
+}
+const scenarios = {
+  receptionist: [
+    {id:"sample-hotel-1", name:"Sample Hotel", enquiry:"Banquet availability / 150 guests", incoming:true, outcome:"Callback Requested"}
+  ],
+  instant: [
+    {id:"sample-academy-1", name:"Sample Academy", enquiry:"Weekend course admission", consent:true, outcome:"Interested"},
+    {id:"sample-academy-2", name:"Sample Training Centre", enquiry:"Online course", consent:false, outcome:"Interested"}
+  ],
+  bulk: [
+    {id:"sample-one", name:"Sample Studio", enquiry:"Requested follow-up", consent:true, outcome:"Appointment Booked"},
+    {id:"sample-two", name:"Sample Cafe", enquiry:"No recorded permission", consent:false, outcome:"Interested"},
+    {id:"sample-three", name:"Sample Clinic", enquiry:"Opted out", consent:true, optedOut:true, outcome:"Interested"},
+    {id:"sample-one", name:"Sample Studio", enquiry:"Duplicate record", consent:true, outcome:"Interested"}
+  ]
+};
+export function simulate(records) {
+  const seen = new Set();
+  return records.map(record => {
+    let reason = "";
+    if (seen.has(record.id)) reason = "Duplicate record";
+    else if (record.optedOut) reason = "Opted out";
+    else if (!record.incoming && record.consent !== true) reason = "Missing permission";
+    seen.add(record.id);
+    if (reason) return {...record, outcome:"Skipped", status:"Not contacted", next:reason};
+    const status = leadStatusFor(record.outcome);
+    const next = status === "Interested" ? "Staff to arrange demo" : status === "Callback" ? "Staff to confirm callback" : status === "Qualified" ? "Review requested appointment" : "Record outcome";
+    return {...record,status,next};
+  });
+}
+export function runScenario(key) {
+  if (!Object.hasOwn(scenarios,key)) throw new Error("Unknown workflow");
+  return simulate(scenarios[key]);
+}

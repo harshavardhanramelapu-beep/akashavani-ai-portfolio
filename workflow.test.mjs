@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {leadStatusFor,simulate,runScenario} from './workflow.js';
+test('original outcome mapping',()=>{assert.equal(leadStatusFor('Appointment Booked'),'Qualified');assert.equal(leadStatusFor('Callback Requested'),'Callback');assert.equal(leadStatusFor('Not Interested'),'Not Interested')});
+test('inbound enquiry generates staff follow-up',()=>{const r=runScenario('receptionist')[0];assert.equal(r.status,'Callback');assert.match(r.next,/callback/)});
+test('instant workflow blocks absent consent',()=>{assert.equal(runScenario('instant')[1].outcome,'Skipped')});
+test('bulk skips missing consent, opt-outs and duplicates',()=>{const r=runScenario('bulk');assert.equal(r.filter(x=>x.outcome!=='Skipped').length,1);assert.deepEqual(r.slice(1).map(x=>x.next),['Missing permission','Opted out','Duplicate record'])});
+test('fails closed for unknown consent',()=>{assert.equal(simulate([{id:'fixture',outcome:'Interested'}])[0].status,'Not contacted')});
+test('invalid workflow is rejected',()=>assert.throws(()=>runScenario('unknown')));
+test('opt-out overrides prior consent',()=>assert.equal(simulate([{id:'fixture',consent:true,optedOut:true,outcome:'Interested'}])[0].outcome,'Skipped'));
